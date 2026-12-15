@@ -174,8 +174,8 @@ test_that("Les champs étroits ont une tournière réduite et les trop petits so
   long_lot <- sf::st_polygon(list(cbind(c(0, 80, 80, 0, 0), c(0, 0, 600, 600, 0)))) + origin
   long_lot_after <- sf::st_polygon(list(cbind(c(0, 80, 80, 0, 0), c(0, 0, 520, 520, 0)))) + origin
   remnant <- sf::st_polygon(list(cbind(c(0, 15, 15, 0, 0), c(540, 540, 560, 560, 540)))) + origin
-  narrow_scenarios <- sf::st_sf(changement = "20598666", scenario = c("avant", "apres", "apres"),
-                                champ = c("lot", "lot", "residu"), nature = "chemin d'accès éolien",
+  narrow_scenarios <- sf::st_sf(changement = "P001", scenario = c("avant", "apres", "apres"),
+                                champ = c("lot", "lot", "residu"), nature = "chemin d'accès",
                                 geometry = sf::st_sfc(long_lot, long_lot_after, remnant, crs = 32618))
   robot <- make_robot(operating_width = 24, min_turning_radius = 8)
 
