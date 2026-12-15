@@ -1,0 +1,7 @@
+YEAR: 2026
+COPYRIGHT HOLDER: Bruce Gélinas
+
+Ce package est une réécriture indépendante en R des algorithmes de la
+bibliothèque Fields2Cover (https://github.com/Fields2Cover/Fields2Cover),
+Copyright (c) Wageningen University & Research, Gonzalo Mier et
+contributeurs, distribuée sous licence BSD à 3 clauses.

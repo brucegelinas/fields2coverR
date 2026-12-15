@@ -1,0 +1,176 @@
+---
+title: "Comparer des dizaines de champs avant et après un aménagement"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Comparer des dizaines de champs avant et après un aménagement}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 9, fig.height = 6,
+                      out.width = "100%", dpi = 96)
+```
+
+Ce guide montre comment évaluer, en un seul calcul, des aménagements sur
+plusieurs champs : jumelage de champs, construction d'un chemin, retrait
+d'obstacle, redressement de bordure, etc. Il produit un bilan des gains et
+des pertes (temps, distance, virages, surface, coût) et un rapport HTML.
+
+```{r}
+library(fields2coverR)
+```
+
+## 1. Préparer le fichier
+
+Toutes les données tiennent dans **un seul fichier de polygones**
+(GeoPackage recommandé, shapefile accepté), une ligne par champ et par
+scénario, avec quatre colonnes :
+
+| Colonne      | Obligatoire | Contenu |
+|--------------|-------------|---------|
+| `changement` | oui         | Identifiant du changement ; le même pour les champs avant et après. |
+| `scenario`   | oui         | `avant` ou `apres` (aussi : `après`, `before`, `after`). |
+| `champ`      | non         | Identifiant du champ dans le changement (ex. `12a`, `12b`, puis `12`). |
+| `nature`     | recommandée | Nature du changement en texte libre, p. ex. `jumelage de champs`. |
+
+L'unité de comparaison est le **changement** : un jumelage a deux champs
+avant et un champ après ; un chemin qui coupe un champ a un champ avant et
+deux champs après. Tous les détails (vocabulaire conseillé, règles pour les
+géométries, noms de colonnes différents) sont dans l'aide :
+
+```{r, eval = FALSE}
+?format_scenarios
+```
+
+### Vos propres données, façon 1 : deux couches existantes
+
+Si vous avez une couche de vos champs actuels et une couche des champs
+projetés, ajoutez dans chacune une colonne qui donne le numéro du changement
+(p. ex. `projet`), la même valeur avant et après. Les champs non touchés
+gardent cette colonne vide et sont ignorés. Puis :
+
+```{r, eval = FALSE}
+mes_scenarios <- combine_scenarios(
+  before_fields = "C:/Users/moi/Documents/champs_actuels.shp",
+  after_fields  = "C:/Users/moi/Documents/champs_projetes.gpkg",
+  change_column = "projet",                               # relie avant et après
+  field_column  = "no_champ",                             # facultatif
+  change_types  = "C:/Users/moi/Documents/natures.csv",   # facultatif : changement;nature
+  output_path   = "C:/Users/moi/Documents/scenarios.gpkg" # pour revoir le tout dans QGIS
+)
+```
+
+`natures.csv` est un petit tableau Excel enregistré en « CSV UTF-8 », avec
+une ligne par changement :
+
+| changement | nature                   |
+|------------|--------------------------|
+| 12         | jumelage de champs       |
+| 13         | construction d'un chemin |
+
+### Vos propres données, façon 2 : un gabarit à remplir dans QGIS
+
+```{r, eval = FALSE}
+create_scenario_template("C:/Users/moi/Documents/scenarios.gpkg", include_examples = FALSE)
+```
+
+Ouvrez `scenarios.gpkg` dans QGIS, activez l'édition, collez vos champs
+actuels (copier depuis votre couche, Ctrl+C puis Ctrl+V dans la couche
+`scenarios`), dessinez les champs projetés, puis remplissez `changement`,
+`scenario` (`avant`/`apres`), `champ` et `nature` dans la table
+attributaire. Enregistrez.
+
+### Le jeu d'exemple
+
+Le package fournit un jeu d'exemple de six changements :
+
+```{r}
+scenarios <- example_scenarios()
+sf::st_drop_geometry(scenarios)
+```
+
+## 2. Vérifier le fichier
+
+`read_scenarios()` vérifie le fichier avant le calcul et donne des messages
+précis : colonne absente, valeur de scénario inconnue, changement sans
+champ « après », deux natures différentes pour un même changement...
+
+```{r}
+scenarios_valides <- read_scenarios(scenarios)
+table(scenarios_valides$change_id, scenarios_valides$scenario)
+```
+
+Avec votre fichier : `read_scenarios("C:/Users/moi/Documents/scenarios.gpkg")`,
+puis remplacez `scenarios` par ce chemin dans `compare_scenarios()` ci-dessous.
+
+## 3. Calculer les gains
+
+```{r, message = FALSE}
+pulverisateur <- make_robot(operating_width = 12, min_turning_radius = 6,
+                            forward_speed_kmh = 10, turning_speed_kmh = 6)
+
+comparaison <- compare_scenarios(
+  scenarios,
+  robot = pulverisateur,
+  operations_per_year = 4,        # passages de cette machine par année
+  machine_cost_per_hour = 150,    # $/h, tracteur et opérateur compris
+  field_entry_time_min = 5,       # temps fixe par champ : se rendre, entrer, démarrer
+  angle_step_deg = 5              # 2 par défaut ; 5 pour aller plus vite
+)
+comparaison
+```
+
+Un gain positif est toujours favorable : moins de temps, moins de distance,
+moins de virages, moins de coût, ou plus de surface cultivée.
+
+Le bilan par nature de changement et le détail par changement :
+
+```{r}
+comparaison$by_change_type[, c("change_type", "n_changes", "time_gain_h_per_year",
+                                "area_gain_ha", "cost_gain_per_year")]
+
+comparaison$changes[, c("change_id", "change_type", "time_before_min", "time_after_min",
+                        "time_gain_h_per_year", "area_gain_ha")]
+```
+
+## 4. Graphiques
+
+```{r gains, fig.height = 4.5}
+plot_change_gains(comparaison, "cost")
+```
+
+```{r carte}
+plot_change_comparison(comparaison, "E")
+```
+
+## 5. Rapport
+
+`write_comparison_report()` produit un fichier HTML autonome : chiffres
+clés, bilan par nature, graphique des gains, cartes avant/après des
+`n_maps` changements qui ont le plus grand effet, tableau de tous les
+changements et paramètres. Le CSV facultatif reprend le tableau des
+changements pour Excel.
+
+```{r}
+chemin_rapport <- write_comparison_report(
+  comparaison,
+  html_path = file.path(tempdir(), "comparaison_avant_apres.html"),
+  n_maps = 4,
+  author = "Bruce Gélinas",
+  csv_path = file.path(tempdir(), "comparaison_avant_apres.csv")
+)
+```
+
+```{r, eval = FALSE}
+utils::browseURL(chemin_rapport)
+```
+
+## Lire les résultats avec prudence
+
+* Chaque champ est planifié séparément ; les déplacements entre les champs
+  ne sont comptés que par `field_entry_time_min`.
+* Le temps est estimé à partir des longueurs et des vitesses, sans
+  remplissage ni arrêts.
+* La valeur de la récolte sur la surface gagnée ou perdue n'est pas
+  convertie en dollars ; elle apparaît en hectares.

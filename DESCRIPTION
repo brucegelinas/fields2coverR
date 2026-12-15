@@ -1,0 +1,36 @@
+Package: fields2coverR
+Type: Package
+Title: Planification de trajets de couverture des champs agricoles en R
+        pur
+Version: 0.3.5
+Authors@R: c(
+    person("Bruce", "Gélinas", role = c("aut", "cre"),
+           email = "bruce.gelinas@gmail.com"),
+    person("Gonzalo", "Mier", role = "ctb",
+           comment = "Auteur de la bibliothèque C++ Fields2Cover dont ce package reprend la conception"))
+Description: Réécriture en R de la chaîne principale de la bibliothèque de
+    planification de trajets de couverture Fields2Cover (Mier et al., 2023,
+    IEEE Robotics and Automation Letters, <doi:10.1109/LRA.2023.3248439>) :
+    génération des tournières, génération des passages avec optimisation de
+    l'angle par force brute, décomposition boustrophédon en cellules, ordre
+    des passages (aller-retour, serpent, spirale, personnalisé) et
+    planification des virages avec les courbes de Dubins et de Reeds-Shepp.
+    Écrit en R pur sur 'sf', sans code compilé : s'installe sans compilateur
+    ni droits d'administrateur.
+License: BSD_3_clause + file LICENSE
+Encoding: UTF-8
+Language: fr
+Depends: R (>= 4.1.0)
+Imports: grid, parallel, sf (>= 1.0-0), stats, utils
+Suggests: ggplot2, ggtext, knitr, rmarkdown, systemfonts, testthat (>=
+        3.0.0)
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.1
+NeedsCompilation: no
+Packaged: 2026-12-15 03:27:55 UTC; root
+Author: Bruce Gélinas [aut, cre],
+  Gonzalo Mier [ctb] (Auteur de la bibliothèque C++ Fields2Cover dont ce
+    package reprend la conception)
+Maintainer: Bruce Gélinas <bruce.gelinas@example.org>
